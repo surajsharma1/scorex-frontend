@@ -340,6 +340,7 @@ export default function OverlayManager({ tournamentId }: { tournamentId?: string
     if (!isEligible) return addToast({ type: 'error', message: 'Membership required to deploy overlays.' });
     if (!createForm.name.trim()) return addToast({ type: 'error', message: 'Overlay name is required.' });
     if (!createForm.template) return addToast({ type: 'error', message: 'Please select a template.' });
+    if (!createForm.match) return addToast({ type: 'error', message: 'Please select a match to link this overlay.' });
     const selectedTemplate = templates.find(t => (t.file || t.id) === createForm.template);
     const templateLevel: number = selectedTemplate?.level ?? (createForm.template.startsWith('lvl2') ? 2 : 1);
     if (!isAdmin && templateLevel > userLevel) {
@@ -353,7 +354,7 @@ export default function OverlayManager({ tournamentId }: { tournamentId?: string
         template: createForm.template,
         publicId: response.data.publicId,
         level: templateLevel,
-        match: createForm.match ? { _id: createForm.match, team1Name: '', team2Name: '' } : null,
+        match: (() => { const sel = matches.find((m: any) => m._id === createForm.match); return sel ? { _id: createForm.match, team1Name: sel.team1Name, team2Name: sel.team2Name } : null; })(),
         tournamentId,
         urlExpiresAt: response.data.urlExpiresAt || new Date(Date.now() + 24*60*60*1000).toISOString(),
         createdAt: new Date().toISOString()
@@ -614,7 +615,7 @@ export default function OverlayManager({ tournamentId }: { tournamentId?: string
             </select>
             <select value={createForm.match} onChange={e => setCreateForm({ ...createForm, match: e.target.value })}
               className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl text-sm outline-none focus:border-green-500/50 transition-all">
-              <option value="">Select Match (Optional)</option>
+              <option value="">Select Match (Required)</option>
               {matches.filter((m:any) => m.status !== 'completed').map(m => <option key={m._id} value={m._id}>{m.team1Name} vs {m.team2Name} ({m.status})</option>)}
             </select>
             {(() => {
