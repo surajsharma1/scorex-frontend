@@ -354,7 +354,7 @@ export default function OverlayManager({ tournamentId }: { tournamentId?: string
         template: createForm.template,
         publicId: response.data.publicId,
         level: templateLevel,
-        match: (() => { const sel = matches.find((m: any) => m._id === createForm.match); return sel ? { _id: createForm.match, team1Name: sel.team1Name, team2Name: sel.team2Name } : null; })(),
+        match: (() => { const sel = matches.find((m: any) => m._id === createForm.match); return sel ? { _id: createForm.match, name: sel.name, team1Name: sel.team1Name, team2Name: sel.team2Name } : null; })(),
         tournamentId,
         urlExpiresAt: response.data.urlExpiresAt || new Date(Date.now() + 24*60*60*1000).toISOString(),
         createdAt: new Date().toISOString()
@@ -616,7 +616,7 @@ export default function OverlayManager({ tournamentId }: { tournamentId?: string
             <select value={createForm.match} onChange={e => setCreateForm({ ...createForm, match: e.target.value })}
               className="w-full p-3 bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--text-primary)] rounded-xl text-sm outline-none focus:border-green-500/50 transition-all">
               <option value="">Select Match (Required)</option>
-              {matches.filter((m:any) => m.status !== 'completed').map(m => <option key={m._id} value={m._id}>{m.team1Name} vs {m.team2Name} ({m.status})</option>)}
+              {matches.filter((m:any) => m.status !== 'completed').map(m => <option key={m._id} value={m._id}>{m.name || `${m.team1Name} vs ${m.team2Name}`} ({m.status})</option>)}
             </select>
             {(() => {
               const sel = templates.find(t => (t.file || t.id) === createForm.template);
@@ -660,7 +660,7 @@ export default function OverlayManager({ tournamentId }: { tournamentId?: string
                       </span>
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">
-                      {overlay.match?.team1Name ? `${overlay.match.team1Name} vs ${overlay.match.team2Name}` : 'Global Overlay'}
+                      {overlay.match ? (overlay.match.name || `${overlay.match.team1Name} vs ${overlay.match.team2Name}`) : 'Global Overlay'}
                     </p>
                   </div>
                   <CountdownBadge expiresAt={overlay.urlExpiresAt} overlayId={overlay._id} onExpire={() => loadData()} />
