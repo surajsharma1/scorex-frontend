@@ -100,7 +100,7 @@
     var t2n = (matchObj.team2 && matchObj.team2.name) ? matchObj.team2.name : flat.team2Name;
 
     state = 'TOSS';
-    dispatch('SHOW_TOSS', { text: (matchObj.tossWinnerName || flat.tossWinnerName || '') + " WON TOSS", team1Players: t1p, team2Players: t2p });
+    dispatch('SHOW_TOSS', { text: (matchObj.tossWinnerName || flat.tossWinnerName || '') + " WON TOSS", team1Name: t1n, team2Name: t2n, team1Players: t1p, team2Players: t2p });
     
     setTimeout(function() {
       if (cfg.showSquads) {
@@ -188,6 +188,12 @@
 
       matchData = flat;
       window.postMessage({ type: 'UPDATE_SCORE', data: flat, raw: raw.match || raw, _engineSelf: true }, '*');
+      // Broadcast sponsors every time we get fresh match data.
+      // Overlays that have an initSponsors() ignore this; overlays that rely on
+      // this event (the 5 broken Enterprise ones) use it to populate the ticker.
+      var rawSponsors = flat.sponsors || [];
+      var sponsorsToSend = rawSponsors.length > 0 ? rawSponsors : [{ name: 'SCOREX', tagline: 'Live Cricket Scoring' }];
+      window.postMessage({ type: 'UPDATE_SPONSORS', sponsors: sponsorsToSend }, '*');
       if (typeof window.renderCurrentOver === 'function') window.renderCurrentOver(flat.thisOver || []);
 
       var matchObj    = raw.match || raw;
