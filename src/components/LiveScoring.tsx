@@ -1,5 +1,5 @@
 import PageLoader from './PageLoader';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { matchAPI } from '../services/api';
 import { socket } from '../services/socket';
@@ -413,6 +413,9 @@ export default function LiveScoring() {
   const [tossData, setTossData] = useState<any>(null);
   const [selectContext, setSelectContext] = useState<SelectContext>({ reason: 'innings_start' });
   const [wicketModal, setWicketModal] = useState<{ open: boolean; baseData: BallData }>({ open: false, baseData: {} });
+  // Tracks whether an over also ended on the same ball as a wicket,
+  // so we can show the bowler-change prompt after the new batter is selected.
+  const pendingOverEnd = useRef(false);
 
   const fetchMatch = useCallback(async () => {
     if (!id) return;
@@ -464,7 +467,15 @@ export default function LiveScoring() {
       } else {
         await fetchMatch();
       }
-      setStep('scoring'); setPanel('main');
+      // If an over ended on the same ball as a wicket, show the bowler-change
+      // prompt now that the new batter has been selected.
+      if (pendingOverEnd.current) {
+        pendingOverEnd.current = false;
+        setStep('overEnd');
+      } else {
+        setStep('scoring');
+      }
+      setPanel('main');
     } catch { setError('Failed to update players'); } finally { setSubmitting(false); }
   };
 
@@ -495,9 +506,21 @@ export default function LiveScoring() {
       }
       setLastBall(result?.ballDescription || '');
       setPanel('main');
+
+      // Fire boundary animations for 4/6 scored off any delivery type (wide, no-ball, normal)
+      if (result?.isSix) { fireBroadcast('SIX', 5, { playerName: match?.strikerName }); }
+      else if (result?.isFour) { fireBroadcast('FOUR', 4, { playerName: match?.strikerName }); }
+
       if (result?.matchEnded) { setStep('done'); }
       else if (result?.inningsEnded) { setStep('inningsBreak'); }
-      else if (result?.isWicket && result?.outBatsmanName) { const outName = result.outBatsmanName || ''; const outRole: 'striker' | 'nonStriker' = outName === match?.strikerName ? 'striker' : 'nonStriker'; setSelectContext({ reason: 'wicket', outRole, outName }); setStep('playerSelect'); }
+      else if (result?.isWicket && result?.outBatsmanName) {
+        const outName = result.outBatsmanName || '';
+        const outRole: 'striker' | 'nonStriker' = outName === match?.strikerName ? 'striker' : 'nonStriker';
+        // If over ALSO ended on this wicket ball, remember to show bowler-change after player selection
+        pendingOverEnd.current = !!(result?.overChanged);
+        setSelectContext({ reason: 'wicket', outRole, outName });
+        setStep('playerSelect');
+      }
       else if (result?.overChanged) { setStep('overEnd'); }
       else if (result?.needPlayerSelection) { const outName = result.outBatsmanName || ''; const outRole: 'striker' | 'nonStriker' = outName === match?.strikerName ? 'striker' : 'nonStriker'; setSelectContext({ reason: 'wicket', outRole, outName }); setStep('playerSelect'); }
     } catch { setError('Failed to record ball'); } finally { setSubmitting(false); }
