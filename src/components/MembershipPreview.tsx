@@ -170,7 +170,7 @@ const MembershipPreview: React.FC<MembershipPreviewProps> = ({ overlayFile, plan
         {/* Row 2: Full Studio — always visible, full width on mobile */}
         <div className="mt-2">
           <button
-            onClick={() => window.open(`/preview-studio?template=/overlays/${overlayFile}`, '_blank')}
+            onClick={() => window.open(`/studio?template=/overlays/${overlayFile}`, '_blank')}
             className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-all text-xs"
           >
             <MonitorPlay className="w-3.5 h-3.5" /> Open in Full Studio

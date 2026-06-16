@@ -42,50 +42,51 @@ const MOCK_SCORE = {
  sponsors: [{ name: 'TATA', tagline: 'Power of We' }, { name: 'DREAM11', tagline: '' }],
 };
 
-// Level 1: only 4, 6, OUT
+// Level 1: only 4, 6, OUT — no hardcoded data, overlay uses live score state
 const LVL1_TRIGGERS = [
-  { label: 'FOUR (4)', type: 'FOUR', data: {}, color: 'cyan' },
-  { label: 'SIX (6)', type: 'SIX', data: {}, color: 'cyan' },
-  { label: 'WICKET', type: 'WICKET', data: {}, color: 'red' },
+  { label: 'FOUR (4)', type: 'FOUR', color: 'cyan' },
+  { label: 'SIX (6)', type: 'SIX', color: 'cyan' },
+  { label: 'WICKET', type: 'WICKET', color: 'red' },
 ];
 
-// Level 2: full trigger groups
+// Level 2: all trigger groups — buttons send type only, no mock data
+// The overlay's own engine/demo mode fills in real data from live score state
 const TRIGGER_GROUPS = [
   {
     label: 'MATCH STARTUP', color: 'blue',
     triggers: [
-      { label: 'VS Screen', type: 'VS_SCREEN', data: { team1: 'MUMBAI', team2: 'CHENNAI' } },
-      { label: 'Toss Result', type: 'SHOW_TOSS', data: { tossWinnerName: 'MUMBAI', tossDecision: 'bat' } },
-      { label: 'Innings Intro', type: 'START_INNINGS_INTRO', data: { striker: 'R. Sharma', nonStriker: 'H. Pandya', bowler: 'P. Cummins' } },
+      { label: 'VS Screen',     type: 'VS_SCREEN' },
+      { label: 'Toss Result',   type: 'SHOW_TOSS' },
+      { label: 'Innings Intro', type: 'START_INNINGS_INTRO' },
     ],
   },
   {
     label: 'LIVE ACTION', color: 'cyan',
     triggers: [
-      { label: 'FOUR (4)', type: 'FOUR', data: {} },
-      { label: 'SIX (6)', type: 'SIX', data: {} },
-      { label: 'WICKET', type: 'WICKET', data: {} },
-      { label: '50 Runs', type: '50_RUNS', data: { playerName: 'R. SHARMA' } },
-      { label: '100 Runs', type: '100_RUNS', data: { playerName: 'R. SHARMA' } },
+      { label: 'FOUR (4)', type: 'FOUR' },
+      { label: 'SIX (6)',  type: 'SIX' },
+      { label: 'WICKET',   type: 'WICKET' },
+      { label: '50 Runs',  type: '50_RUNS' },
+      { label: '100 Runs', type: '100_RUNS' },
     ],
   },
   {
     label: 'PLAYER EVENTS', color: 'purple',
     triggers: [
-      { label: 'Batsman Profile', type: 'BATSMAN_PROFILE', data: { playerName: 'R. Sharma', runs: 82, balls: 45, fours: 8, sixes: 3, sr: '182.2' } },
-      { label: 'Bowler Profile', type: 'BOWLER_PROFILE', data: { playerName: 'P. Cummins', overs: '3.4', wickets: 1, runs: 34, economy: '10.2' } },
-      { label: 'Wicket Out', type: 'WICKET_SWITCH', data: { outName: 'R. SHARMA', outRuns: 82, outBalls: 45, howOut: 'c Dhoni b Jadeja', inName: 'S. YADAV' } },
-      { label: 'New Bowler', type: 'NEW_BOWLER', data: { bowler: 'J. BUMRAH', overs: '0.0', wickets: 0, runs: 0 } },
+      { label: 'Batsman Profile', type: 'BATSMAN_PROFILE' },
+      { label: 'Bowler Profile',  type: 'BOWLER_PROFILE' },
+      { label: 'Wicket Out',      type: 'WICKET_SWITCH' },
+      { label: 'New Bowler',      type: 'NEW_BOWLER' },
     ],
   },
   {
     label: 'FULL SCREEN', color: 'green',
     triggers: [
-      { label: 'Innings Break', type: 'INNINGS_BREAK', data: { chasingTeam: 'CHENNAI', targetScore: 214 } },
-      { label: 'Batting Card', type: 'BATTING_CARD', data: { batsmen: SQUAD_MUMBAI.slice(0, 4) } },
-      { label: 'Bowling Card', type: 'BOWLING_CARD', data: { bowlers: SQUAD_CHENNAI.filter((p: any) => p.overs > 0) } },
-      { label: 'Both Cards', type: 'BOTH_CARDS', data: { batsmen: SQUAD_MUMBAI.slice(0, 4), bowlers: SQUAD_CHENNAI.filter((p: any) => p.overs > 0) } },
-      { label: 'Match End', type: 'MATCH_END', data: { winnerTeam: 'MUMBAI INDIANS', winMargin: 'Won by 6 wickets' } },
+      { label: 'Innings Break', type: 'INNINGS_BREAK' },
+      { label: 'Batting Card',  type: 'BATTING_CARD' },
+      { label: 'Bowling Card',  type: 'BOWLING_CARD' },
+      { label: 'Both Cards',    type: 'BOTH_CARDS' },
+      { label: 'Match End',     type: 'MATCH_END' },
     ],
   },
 ];
@@ -202,19 +203,22 @@ export default function PreviewStudio() {
  }, [pushScore]);
 
  // ── Fire trigger ────────────────────────────────────────────────────────────
- const fireTrigger = useCallback((type: string, data: any = {}, duration?: number) => {
+ // Sends the trigger TYPE only — no mock data payload.
+ // The overlay's own engine/demo mode fills player names, scores etc from its
+ // live state. Sending hardcoded data here caused double-animation: the overlay
+ // fired its own handler AND received conflicting mock data simultaneously.
+ const fireTrigger = useCallback((type: string) => {
     const iframe = iframeRef.current;
     if (!iframe?.contentWindow) return;
-    const dur = duration !== undefined ? duration : 6;
     iframe.contentWindow.postMessage({
       type: 'OVERLAY_TRIGGER',
-      payload: { type, data: { ...data, isManual: true }, duration: dur }
+      payload: { type, data: {}, duration: 6 }
     }, '*');
   }, []);
 
  // ✅ RESTORE works by posting RESTORE trigger type
  const handleRestore = useCallback(() => {
- fireTrigger('RESTORE', {});
+ fireTrigger('RESTORE');
  }, [fireTrigger]);
 
  const toggleGroup = (label: string) => {
@@ -401,7 +405,7 @@ if (iframeRef.current) {
                 {LVL1_TRIGGERS.map(trigger => (
                   <button
                     key={trigger.type}
-                    onClick={() => fireTrigger(trigger.type, trigger.data)}
+                    onClick={() => fireTrigger(trigger.type)}
                     className={`px-4 py-2 border rounded-lg font-black text-xs transition-all active:scale-95 ${COLOR_MAP[trigger.color]}`}
                   >
                     {trigger.label}
@@ -438,7 +442,7 @@ if (iframeRef.current) {
                         {group.triggers.map(trigger => (
                           <button
                             key={trigger.type}
-                            onClick={() => fireTrigger(trigger.type, trigger.data)}
+                            onClick={() => fireTrigger(trigger.type)}
                             className={`px-3 py-1.5 border rounded-lg font-bold text-[11px] transition-all active:scale-95 ${COLOR_MAP[group.color]}`}
                           >
                             {trigger.label}
