@@ -5,7 +5,7 @@
 🔗 **Live:** [scorex-live.vercel.app](https://scorex-live.vercel.app)  
 📦 **Backend Repo:** [github.com/surajsharma1/scorex-backend](https://github.com/surajsharma1/scorex-backend)
 
----
+---        
 
 ## What This Is
 
